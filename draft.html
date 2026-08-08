@@ -18,6 +18,18 @@
   }
   @media (prefers-color-scheme: dark) { body { background:#111; } }
   main { max-width:34rem; margin:0 auto; }
+
+  /* Desktop: wider column and larger type — this is where it actually gets
+     used, reading and copying between browser tabs. */
+  @media (min-width: 48rem) {
+    body { padding:2rem 1.5rem 5rem; font-size:17px; }
+    main { max-width:46rem; }
+    textarea { min-height:8rem; font-size:17px; }
+    .draft { padding:1rem 1.15rem; }
+    .draft p { font-size:1.05rem; line-height:1.55; }
+    button { width:auto; min-width:12rem; padding:.7rem 1.5rem; }
+    button.ghost { width:auto; }
+  }
   h1 { font-size:1.1rem; margin:0 0 1rem; display:flex; justify-content:space-between; align-items:center; }
   h1 span { color:var(--muted); font-weight:400; font-size:.8rem; }
   textarea, input {
