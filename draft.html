@@ -61,6 +61,14 @@
   .setup { display:none; }
   .setup.show { display:block; }
   .hint { color:var(--muted); font-size:.85rem; margin:.35rem 0 0; }
+  .modes { display:flex; gap:.5rem; margin-bottom:.75rem; }
+  .modes button {
+    flex:1; width:auto; margin:0; padding:.6rem .5rem; font-size:.9rem; font-weight:500;
+    background:none; color:var(--muted); border:1px solid var(--line); border-radius:8px;
+  }
+  .modes button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  @media (prefers-color-scheme: dark) { .modes button.on { background:var(--gold); color:#000; border-color:var(--gold); } }
+  .modenote { color:var(--muted); font-size:.8rem; margin:0 0 .6rem; }
 </style>
 </head>
 <body>
@@ -75,7 +83,12 @@
 </div>
 
 <div id="app" style="display:none">
-  <textarea id="reply" placeholder="Paste the reply you want to answer&#10;&#10;e.g. &quot;does this actually work or is it just another app&quot;"></textarea>
+  <div class="modes">
+    <button id="mReply" class="on">Reply to mine</button>
+    <button id="mEngage">Comment on theirs</button>
+  </div>
+  <p class="modenote" id="modenote">Someone replied to your post. Ava's voice, may link.</p>
+  <textarea id="reply"></textarea>
   <button id="go">Draft replies</button>
   <div id="out"></div>
   <button id="forget" class="ghost" style="margin-top:2rem">Forget token on this device</button>
@@ -87,6 +100,34 @@ const KEY = 'ai_draft_token';
 
 const $ = (id) => document.getElementById(id);
 const setup = $('setup'), app = $('app'), out = $('out'), status = $('status');
+
+let mode = 'reply';
+
+const MODE_UI = {
+  reply: {
+    note: "Someone replied to your post. Ava's voice, may link.",
+    placeholder: 'Paste the reply you want to answer\n\ne.g. "does this actually work or is it just another app"',
+    button: 'Draft replies',
+  },
+  engage: {
+    note: "Someone else's post. Your voice, never links, often says don't bother.",
+    placeholder: "Paste the post you're thinking about commenting on",
+    button: 'Draft comments',
+  },
+};
+
+function setMode(next) {
+  mode = next;
+  $('mReply').classList.toggle('on', next === 'reply');
+  $('mEngage').classList.toggle('on', next === 'engage');
+  $('modenote').textContent = MODE_UI[next].note;
+  $('reply').placeholder = MODE_UI[next].placeholder;
+  $('go').textContent = MODE_UI[next].button;
+  out.innerHTML = '';
+}
+
+$('mReply').onclick = () => setMode('reply');
+$('mEngage').onclick = () => setMode('engage');
 
 function boot() {
   const t = localStorage.getItem(KEY);
@@ -125,8 +166,13 @@ function render(data) {
   if (!data.should_reply_publicly) {
     const w = document.createElement('div');
     w.className = 'warn';
-    w.innerHTML = '<strong>Maybe don’t answer this publicly.</strong><br>' +
-      (data.caution || 'Handle privately or leave it.');
+    w.appendChild(Object.assign(document.createElement('strong'), {
+      textContent: mode === 'engage' ? 'Probably skip this one.' : 'Maybe don’t answer this publicly.',
+    }));
+    w.appendChild(document.createElement('br'));
+    w.appendChild(document.createTextNode(
+      data.caution || (mode === 'engage' ? 'Not your thread to be in.' : 'Handle privately or leave it.')
+    ));
     out.appendChild(w);
   }
 
@@ -168,7 +214,7 @@ $('go').onclick = async () => {
         'Authorization': 'Bearer ' + localStorage.getItem(KEY),
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, mode }),
     });
     const data = await res.json();
 
